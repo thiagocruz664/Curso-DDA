@@ -9,9 +9,9 @@ temp  = DeFixedInt(8,6, signedMode='S', roundMode='trunc', saturateMode='saturat
 
 filename = 'mem.hex'
 
-F_noise = ### <----------------
-F_signal = ### <-----------------
-sample_rate = ### <---------------
+F_noise = 17000
+F_signal = 1500
+sample_rate = 48000
 
 def fun_gen(t):
     noise  = 0.5 * np.sin(2*np.pi*F_noise*t)

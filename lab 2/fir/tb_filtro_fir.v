@@ -82,8 +82,8 @@ module tb_filtro_fir ();
 	        aux_tb_is_data = 8'h7F;
        else
 	        aux_tb_is_data = aux;
-      #20;
-      //@(posedge tb_clk);
+      //#20;
+      @(posedge tb_clk);
     end
     $display("Simulation Finished");
     $display("");

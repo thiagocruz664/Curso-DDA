@@ -1,7 +1,8 @@
 module filtro_fir
   #(
     parameter WW_INPUT  = 8,
-    parameter WW_OUTPUT = 8
+    parameter WW_OUTPUT = 8,
+    parameter CUT_FREQ = 8
     ) 
    (
     input 			  clk,
@@ -30,21 +31,57 @@ module filtro_fir
 
 
   // Coeffs c = [-1 1/2 -1/4 1/8]
-    assign coeff[ 0] = 8'hFF;
-    assign coeff[ 1] = 8'hFF;
-    assign coeff[ 2] = 8'hFF;
-    assign coeff[ 3] = 8'h00;
-    assign coeff[ 4] = 8'h03;
-    assign coeff[ 5] = 8'h08;
-    assign coeff[ 6] = 8'h0D;
-    assign coeff[ 7] = 8'h10;
-    assign coeff[ 8] = 8'h0D;
-    assign coeff[ 9] = 8'h08;
-    assign coeff[10] = 8'h03;
-    assign coeff[11] = 8'h00;
-    assign coeff[12] = 8'hFF;
-    assign coeff[13] = 8'hFF;
-    assign coeff[14] = 8'hFF;
+  generate
+    if (CUT_FREQ == 500) begin
+      assign coeff[ 0] = 8'h00;
+      assign coeff[ 1] = 8'h01;
+      assign coeff[ 2] = 8'h02;
+      assign coeff[ 3] = 8'h03;
+      assign coeff[ 4] = 8'h05;
+      assign coeff[ 5] = 8'h06;
+      assign coeff[ 6] = 8'h08;
+      assign coeff[ 7] = 8'h08;
+      assign coeff[ 8] = 8'h08;
+      assign coeff[ 9] = 8'h06;
+      assign coeff[10] = 8'h05;
+      assign coeff[11] = 8'h03;
+      assign coeff[12] = 8'h02;
+      assign coeff[13] = 8'h01;
+      assign coeff[14] = 8'h00;
+    end else if (CUT_FREQ == 8000) begin
+      assign coeff[ 0] = 8'h00;
+      assign coeff[ 1] = 8'hFF;
+      assign coeff[ 2] = 8'hFF;
+      assign coeff[ 3] = 8'hFE;
+      assign coeff[ 4] = 8'h00;
+      assign coeff[ 5] = 8'h07;
+      assign coeff[ 6] = 8'h10;
+      assign coeff[ 7] = 8'h15;
+      assign coeff[ 8] = 8'h10;
+      assign coeff[ 9] = 8'h07;
+      assign coeff[10] = 8'h00;
+      assign coeff[11] = 8'hFE;
+      assign coeff[12] = 8'hFF;
+      assign coeff[13] = 8'hFF;
+      assign coeff[14] = 8'h00;
+    end else if (CUT_FREQ == 17000) begin
+      assign coeff[ 0] = 8'hFF;
+      assign coeff[ 1] = 8'h00;
+      assign coeff[ 2] = 8'hFF;
+      assign coeff[ 3] = 8'h00;
+      assign coeff[ 4] = 8'h03;
+      assign coeff[ 5] = 8'hF7;
+      assign coeff[ 6] = 8'h0D;
+      assign coeff[ 7] = 8'h30;
+      assign coeff[ 8] = 8'h0D;
+      assign coeff[ 9] = 8'hF7;
+      assign coeff[10] = 8'h03;
+      assign coeff[11] = 8'h00;
+      assign coeff[12] = 8'hFF;
+      assign coeff[13] = 8'h00;
+      assign coeff[14] = 8'hFF;
+    end
+  endgenerate
    
   // Shift Register
   always @(posedge clk) begin
@@ -144,18 +181,20 @@ module filtro_fir
     sum_d[8] <= sum[8];
   end
 
-  assign sum1[ 1] = sum_d[ 1] + sum_d[ 2];//17.12 + 17.12 = 18.12
-  assign sum1[ 2] = sum_d[ 3] + sum_d[ 4];
-  assign sum1[ 3] = sum_d[ 5] + sum_d[ 6];
-  assign sum1[ 4] = sum_d[ 7] + sum_d[ 8];
-
-  assign sum2[ 1] = sum1[ 1] + sum1[ 2];//18.12 + 18.12 = 19.12
-  assign sum2[ 2] = sum1[ 3] + sum1[ 4];
-
-  assign sum3 = sum2[ 1] + sum2[ 2];//19.12 + 19.12 = 20.12
-
-  always@(posedge clk)
-    sum3_d <= sum3;
+    reg signed [WW_INPUT+WW_COEFF+2-1:0] sum1_d [4:1];
+    reg signed [WW_INPUT+WW_COEFF+3-1:0] sum2_d [2:1];
+    
+    always @(posedge clk) begin
+        sum1_d[1] <= sum_d[1] + sum_d[2];
+        sum1_d[2] <= sum_d[3] + sum_d[4];
+        sum1_d[3] <= sum_d[5] + sum_d[6];
+        sum1_d[4] <= sum_d[7] + sum_d[8];
+    
+        sum2_d[1] <= sum1_d[1] + sum1_d[2];
+        sum2_d[2] <= sum1_d[3] + sum1_d[4];
+    
+        sum3_d <= sum2_d[1] + sum2_d[2];
+    end
       
   SatTruncFP
 	inst_SatTruncFP_dataB
